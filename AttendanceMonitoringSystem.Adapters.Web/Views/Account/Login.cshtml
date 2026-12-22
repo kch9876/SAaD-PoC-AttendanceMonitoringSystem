@@ -1,0 +1,73 @@
+@{
+    ViewData["Title"] = "Sign In";
+}
+<div class="sheet sheet-narrow" style="max-width:460px;">
+    <h1 style="margin:0; font-size:22px; text-align:center; color:#3d0920;">Sign In</h1>
+    <div class="meta" style="text-align:center; margin-top:0;">Sign in with your university email.</div>
+
+    @if (ViewBag.Error is string err)
+    {
+        <div class="alert-error" role="alert">@err</div>
+    }
+
+    <form asp-controller="Account" asp-action="Login" method="post" style="display:flex; flex-direction:column; gap:16px;">
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+        <div style="display:flex; flex-direction:column; gap:6px;">
+            <label for="loginEmail" style="font-size:14px; font-weight:700;">Email Address</label>
+            <input id="loginEmail" name="email" class="input" type="email" value="@ViewBag.Email" autocomplete="username" required />
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+            <label for="loginPassword" style="font-size:14px; font-weight:700;">Password</label>
+            <input id="loginPassword" name="password" class="input" type="password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Sign In</button>
+    </form>
+</div>
+
+<details class="poc-dock" open>
+    <summary>PoC Demo Accounts</summary>
+    <div class="poc-dock-body">
+        <div class="demo-row">
+            <form asp-controller="Account" asp-action="Login" method="post" style="margin:0;">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <input type="hidden" name="email" value="a.taylor@shu.ac.uk" />
+                <input type="hidden" name="password" value="Password123!" />
+                <button type="submit" class="demo-profile-btn" aria-label="Sign in as Alex Taylor (Student)">
+                    <span class="demo-avatar" aria-hidden="true">AT</span>
+                    <span class="demo-name">Alex Taylor</span>
+                    <span class="demo-role">Student</span>
+                </button>
+            </form>
+            <form asp-controller="Account" asp-action="Login" method="post" style="margin:0;">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <input type="hidden" name="email" value="m.reed@shu.ac.uk" />
+                <input type="hidden" name="password" value="Password123!" />
+                <button type="submit" class="demo-profile-btn" aria-label="Sign in as Ms. Reed (Tutor)">
+                    <span class="demo-avatar" aria-hidden="true">MR</span>
+                    <span class="demo-name">Ms. Reed</span>
+                    <span class="demo-role">Tutor</span>
+                </button>
+            </form>
+            <form asp-controller="Account" asp-action="Login" method="post" style="margin:0;">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <input type="hidden" name="email" value="k.chen@shu.ac.uk" />
+                <input type="hidden" name="password" value="Password123!" />
+                <button type="submit" class="demo-profile-btn" aria-label="Sign in as Dr. Chen (Tutor)">
+                    <span class="demo-avatar" aria-hidden="true">KC</span>
+                    <span class="demo-name">Dr. Chen</span>
+                    <span class="demo-role">Tutor</span>
+                </button>
+            </form>
+            <form asp-controller="Account" asp-action="Login" method="post" style="margin:0;">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <input type="hidden" name="email" value="r.patel@shu.ac.uk" />
+                <input type="hidden" name="password" value="Password123!" />
+                <button type="submit" class="demo-profile-btn" aria-label="Sign in as Dr. Patel (Tutor + Module Leader)">
+                    <span class="demo-avatar" aria-hidden="true">DP</span>
+                    <span class="demo-name">Dr. Patel</span>
+                    <span class="demo-role">Module Leader</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</details>

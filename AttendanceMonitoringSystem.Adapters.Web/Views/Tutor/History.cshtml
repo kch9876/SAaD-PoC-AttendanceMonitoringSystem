@@ -1,0 +1,98 @@
+@model IReadOnlyList<TutorSessionSummaryDto>
+@{
+    ViewData["Title"] = "Historical Sessions";
+    ViewData["StaffMenu"] = "History";
+    var filter = ViewBag.ModuleFilter as string ?? "";
+}
+
+<div class="staff-layout">
+    <partial name="_StaffSidebar" />
+    <div class="staff-col">
+        <div class="title-ribbon">
+            <h1>Historical Sessions</h1>
+            <span class="title-ribbon-count">@Model.Count @(Model.Count == 1 ? "session" : "sessions")</span>
+        </div>
+
+        <div class="ledger-wrap">
+            <div class="ledger-stage">
+                <div class="sheet ledger-sheet" style="max-width:none;">
+                    <form method="get" asp-controller="Tutor" asp-action="History" class="filters">
+                        <label for="moduleFilter">Module:</label>
+                        <input id="moduleFilter" name="moduleFilter" class="input" style="width:240px;" value="@filter" placeholder="Filter by module code or title..." />
+                        <button type="submit" class="btn btn-outline">Apply</button>
+                        @if (!string.IsNullOrEmpty(filter))
+                        {
+                            <a asp-controller="Tutor" asp-action="History" class="btn btn-outline">Reset</a>
+                        }
+                    </form>
+
+                    @if (!Model.Any())
+                    {
+                        <div class="empty-state" style="margin:auto 0;">
+                            <div class="empty-icon" aria-hidden="true">
+                                <!-- Icon: notebook -->
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                                    <path d="M8 7h8"/>
+                                    <path d="M8 11h5"/>
+                                </svg>
+                            </div>
+                            <p class="empty-title">No historical sessions found</p>
+                            <p class="empty-subtitle">
+                                @(string.IsNullOrEmpty(filter)
+                                    ? "Completed classes from previous days will appear here."
+                                    : $"No past sessions matched \"{filter}\".")
+                            </p>
+                            @if (string.IsNullOrEmpty(filter))
+                            {
+                                <a asp-controller="Tutor" asp-action="Today" class="btn btn-outline" style="margin-top:6px;">Today's Sessions</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Tutor" asp-action="History" class="btn btn-outline" style="margin-top:6px;">Reset Filter</a>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                    <div class="table-wrap">
+                    <table data-page-size="10" data-pager-host=".ledger-stage">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Module &amp; Class</th>
+                    <th scope="col" class="center">Recorded</th>
+                    <th scope="col" class="center">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    var pct = s.EnrolledCount > 0 ? (int)Math.Round(100.0 * s.RegisteredCount / s.EnrolledCount) : 0;
+                    var badgeCls = pct >= 75 ? "badge" : (pct >= 50 ? "badge badge-warn" : "badge badge-alert");
+                    <tr class="clickable-row">
+                        <td style="white-space:nowrap;"><strong>@s.StartUtc.ToString("dd MMM yyyy")</strong></td>
+                        <td style="white-space:nowrap; font-variant-numeric:tabular-nums; color:#5c3a4b;">@s.StartUtc.ToString("HH:mm")–@s.EndUtc.ToString("HH:mm")</td>
+                        <td>
+                            <strong>@s.ClassTitle</strong>
+                            <div class="meta" style="margin:2px 0 0;">Room: @s.Room</div>
+                        </td>
+                        <td class="center" style="white-space:nowrap;">
+                            <span style="font-weight:700; margin-right:6px;">@s.RegisteredCount / @s.EnrolledCount</span>
+                            <span class="@badgeCls">@pct%</span>
+                        </td>
+                        <td class="center">
+                            <a class="btn btn-outline" asp-controller="Tutor" asp-action="Register" asp-route-id="@s.SessionId">View Class</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+                    }
+        </div>
+        </div>
+        </div>
+    </div>
+</div>

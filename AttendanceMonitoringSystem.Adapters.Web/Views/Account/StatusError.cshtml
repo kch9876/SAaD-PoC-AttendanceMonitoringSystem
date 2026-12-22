@@ -1,0 +1,39 @@
+@{
+    int code = ViewBag.StatusCode is int c ? c : 500;
+    bool isNotFound = code == 404;
+
+    ViewData["Title"] = isNotFound ? "Page Not Found" : "Error";
+    string badge = isNotFound ? "404 Not Found" : $"{code} Error";
+    string heading = isNotFound ? "Page Not Found" : "Something Went Wrong";
+    string message = isNotFound
+        ? "The page you are looking for does not exist or has been moved."
+        : "An unexpected error occurred. Please try again.";
+}
+
+<div class="sheet sheet-narrow sheet-tattered card-center" role="alert" style="display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px;">
+    <span class="badge" style="background:#fef2f2; color:#991b1b; border-color:#fecaca; align-self:center;">@badge</span>
+    @if (isNotFound)
+    {
+        <!-- Icon: magnifying glass with an X (404 Page Not Found) -->
+        <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#991b1b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:0 auto;" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+            <path d="m9 9 4 4" />
+            <path d="m13 9-4 4" />
+        </svg>
+    }
+    else
+    {
+        <!-- Icon: warning triangle with exclamation mark (500 / unexpected error) -->
+        <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#991b1b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:0 auto;" aria-hidden="true">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <path d="M12 9v4" />
+            <circle cx="12" cy="17" r="0.8" fill="#991b1b" stroke="none" />
+        </svg>
+    }
+    <h1 style="margin:0; font-size:26px; color:#3d0920;">@heading</h1>
+    <p style="margin:0; font-size:15px; color:#4b5563;">@message</p>
+    <div style="margin-top:6px;">
+        <a class="btn" asp-controller="Account" asp-action="Login">Return Home</a>
+    </div>
+</div>

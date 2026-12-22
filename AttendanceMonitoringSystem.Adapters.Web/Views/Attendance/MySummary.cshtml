@@ -1,0 +1,74 @@
+@model StudentSummaryDto
+@{
+    ViewData["Title"] = "My Attendance";
+    var firstName = Model.StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Student";
+    const double circ = 251.33;
+    var dash = Math.Round(circ * (Model.OverallPercentage / 100.0), 1);
+}
+
+<div class="sheet">
+    <div class="summary-header">
+        <div>
+            <h1 style="margin:0; font-size:24px; color:#3d0920; border-left:5px solid #952f4d; padding-left:10px;">Hey, @firstName</h1>
+            <div style="font-size:16px; font-weight:700; color:#952f4d; margin-top:4px;">My Attendance</div>
+            <div class="meta" style="margin:6px 0 0;"><strong>@Model.TotalAttended / @Model.TotalScheduled</strong> sessions attended</div>
+        </div>
+        <div class="ring-wrap" role="progressbar" aria-valuenow="@((int)Math.Round(Model.OverallPercentage))" aria-valuemin="0" aria-valuemax="100" aria-label="Overall attendance @Model.OverallPercentage percent">
+            <!-- Graphic: circular attendance percentage ring -->
+            <svg width="96" height="96" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="10" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#952f4d" stroke-width="10" stroke-linecap="round"
+                        stroke-dasharray="@dash @circ" transform="rotate(-90 50 50)" />
+                <text x="50" y="49" text-anchor="middle" font-size="18" font-weight="800" fill="#2b0417">@Model.OverallPercentage%</text>
+                <text x="50" y="63" text-anchor="middle" font-size="9" font-weight="700" fill="#952f4d">OVERALL</text>
+            </svg>
+        </div>
+    </div>
+
+    @if (!Model.Modules.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+                <!-- Icon: open book -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                </svg>
+            </div>
+            <p class="empty-title">No enrolled modules</p>
+            <p class="empty-subtitle">You are not enrolled in any modules for this academic year.</p>
+        </div>
+    }
+    else
+    {
+    @foreach (var m in Model.Modules)
+    {
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <strong>@m.ModuleCode @m.ModuleTitle</strong>
+                @if (m.IsCompliant)
+                {
+                    <span class="badge">
+                        <!-- Icon: check circle -->
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                        Compliant (&gt;= 75%)
+                    </span>
+                }
+                else
+                {
+                    <span class="badge badge-warn">
+                        <!-- Icon: warning triangle -->
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                        Non-Compliant (&lt; 75%)
+                    </span>
+                }
+            </div>
+            <div class="progress-wrap" role="progressbar" aria-valuenow="@((int)Math.Round(m.AttendancePercentage))" aria-valuemin="0" aria-valuemax="100" aria-label="@m.ModuleTitle attendance @m.AttendancePercentage percent">
+                <div class="progress-fill @(m.IsCompliant ? "" : "warn")" style="width:@m.AttendancePercentage%;"></div>
+                <div class="progress-threshold" title="75% Compliance Threshold"></div>
+            </div>
+            <div class="meta" style="margin-bottom:0;"><strong>@m.AttendancePercentage%</strong> &nbsp;(@m.AttendedCount / @m.CountedScheduledCount attended)</div>
+        </div>
+    }
+    }
+</div>

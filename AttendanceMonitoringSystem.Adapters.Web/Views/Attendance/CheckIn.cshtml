@@ -1,0 +1,271 @@
+@model CheckInViewModel
+@{
+    ViewData["Title"] = "Session Check-In";
+    var digits = Enumerable.Range(0, 6)
+        .Select(i => i < Model.Pin.Length ? Model.Pin[i].ToString() : "")
+        .ToArray();
+    var hasLookup = Model.Lookup is not null;
+    var borderColor = hasLookup
+        ? (Model.Lookup!.WindowClosed ? "#ca8a04" : (!Model.Lookup.Found ? "#dc2626" : "#952f4d"))
+        : "#952f4d";
+}
+
+<div class="sheet sheet-narrow card-center">
+    <h1 style="margin:0; font-size:24px; color:#3d0920;">Hey, @Model.FirstName</h1>
+    <div style="font-size:16px; font-weight:700; color:#952f4d;">Enter Session PIN</div>
+
+    <form id="pinLookupForm" asp-controller="Attendance" asp-action="LookupPin" method="post">
+        <input type="hidden" id="combinedPin" name="pin" value="@Model.Pin" />
+        <div class="pin-row" role="group" aria-label="6-digit session PIN">
+            @for (int i = 0; i < 6; i++)
+            {
+                var isEmpty = string.IsNullOrEmpty(digits[i]);
+                <input type="text"
+                       inputmode="numeric"
+                       maxlength="1"
+                       pattern="[0-9]"
+                       class="pin-box @(isEmpty && i > Model.Pin.Length ? "disabled" : "")"
+                       style="border-color:@borderColor;"
+                       value="@digits[i]"
+                       aria-label="PIN digit @(i + 1) of 6"
+                       data-pin-index="@i" />
+            }
+        </div>
+        <noscript>
+            <button type="submit" class="btn btn-outline">Check PIN</button>
+        </noscript>
+    </form>
+
+    <div id="lookupResult">
+    @if (Model.Lookup is { Found: true, CanRegister: true })
+    {
+        <div class="card" style="text-align:left;" aria-live="polite">
+            <span class="badge">
+                <!-- Icon: check circle -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                Session Found
+            </span>
+            <div style="margin-top:8px;"><strong>@Model.Lookup.ClassTitle</strong></div>
+            <div class="meta" style="margin-bottom:0;">@Model.Lookup.TimeRange &nbsp;|&nbsp; Room: @Model.Lookup.Room &nbsp;|&nbsp; Tutor: @Model.Lookup.TutorName</div>
+        </div>
+        <form asp-controller="Attendance" asp-action="Register" method="post" style="margin-top:16px;">
+            <input type="hidden" name="pin" value="@Model.Pin" />
+            <button type="submit" class="btn">Register Attendance</button>
+        </form>
+    }
+    else if (Model.Lookup is { Found: true, AlreadyRegistered: true })
+    {
+        <div class="card" style="text-align:left;" aria-live="polite">
+            <span class="badge" style="background:#DCFCE7;color:#166534;">
+                <!-- Icon: check circle -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                Already Registered
+            </span>
+            <div style="margin-top:8px;"><strong>@Model.Lookup.ClassTitle</strong></div>
+            <div class="meta" style="margin-bottom:0;">
+                @Model.Lookup.TimeRange &nbsp;|&nbsp; Room: @Model.Lookup.Room
+                @if (Model.Lookup.RecordedAtUtc.HasValue)
+                {
+                    <text>&nbsp;|&nbsp; Checked in at @Model.Lookup.RecordedAtUtc.Value.ToString("HH:mm")</text>
+                }
+            </div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <a asp-controller="Attendance" asp-action="MySummary" class="btn">View My Attendance</a>
+            <a asp-controller="Attendance" asp-action="CheckIn" class="btn btn-outline">Clear &amp; Try Again</a>
+        </div>
+    }
+    else if (Model.Lookup is { Found: true, WindowClosed: true })
+    {
+        <div class="card" style="text-align:left; border-color:#ca8a04; border-left-color:#ca8a04; background:#fefce8;">
+            <span class="badge badge-warn">
+                <!-- Icon: warning triangle -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                Check-In Window Closed
+            </span>
+            <div style="margin-top:8px;"><strong>@Model.Lookup.ClassTitle</strong></div>
+            <div class="meta">@Model.Lookup.TimeRange &nbsp;|&nbsp; Room: @Model.Lookup.Room &nbsp;|&nbsp; Tutor: @Model.Lookup.TutorName</div>
+            <div role="alert" style="font-size:13px; font-weight:600; color:#854d0e;">
+                @Model.Lookup.ErrorMessage
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+            <button type="button" class="btn btn-disabled" disabled aria-disabled="true">Registration Closed</button>
+            <a class="btn btn-outline" asp-controller="Attendance" asp-action="CheckIn">Clear &amp; Try Again</a>
+        </div>
+    }
+    else if (Model.Lookup is { Found: false })
+    {
+        <div class="alert-error" role="alert">
+            @Model.Lookup.ErrorMessage
+        </div>
+        <div style="margin-top:16px;">
+            <a class="btn btn-outline" asp-controller="Attendance" asp-action="CheckIn">Clear &amp; Try Again</a>
+        </div>
+    }
+    else
+    {
+        <div>
+            <button type="button" class="btn btn-disabled" disabled aria-disabled="true">Register Attendance</button>
+        </div>
+    }
+    </div>
+</div>
+
+<details class="poc-dock">
+    <summary>PoC Test PINs</summary>
+    <div class="poc-dock-body">
+        <div style="color:#e2c5d3; font-size:11px;">Click a code to fill &amp; test:</div>
+        <div class="poc-pin-grid">
+            <button type="button" class="poc-pin-btn" data-poc-pin="482915"><strong>482915</strong><span>Live (55-608809)</span></button>
+            <button type="button" class="poc-pin-btn" data-poc-pin="512003"><strong>512003</strong><span>Live (55-605501)</span></button>
+            <button type="button" class="poc-pin-btn" data-poc-pin="512007"><strong>512007</strong><span>Live (Dr. Chen Lab)</span></button>
+            <button type="button" class="poc-pin-btn" data-poc-pin="112233"><strong>112233</strong><span>Window Closed</span></button>
+            <button type="button" class="poc-pin-btn" data-poc-pin="654321"><strong>654321</strong><span>Upcoming</span></button>
+            <button type="button" class="poc-pin-btn" data-poc-pin="512005"><strong>512005</strong><span>Not Enrolled</span></button>
+            <button type="button" class="poc-pin-btn" data-poc-pin="999999"><strong>999999</strong><span>Invalid PIN</span></button>
+        </div>
+        <form asp-controller="Attendance" asp-action="ResetDemoCheckIns" method="post" style="margin-top:8px;">
+            <button type="submit" class="btn btn-outline" style="width:100%; min-height:34px; padding:5px 10px; font-size:11.5px;">Reset My Live Check-Ins</button>
+        </form>
+    </div>
+</details>
+
+@section Scripts {
+<script>
+(function () {
+    const boxes = Array.from(document.querySelectorAll('.pin-box[data-pin-index]'));
+    const hidden = document.getElementById('combinedPin');
+    const form = document.getElementById('pinLookupForm');
+
+    function getPin() {
+        return boxes.map(b => b.value).join('');
+    }
+
+    function syncVisuals() {
+        const pin = getPin();
+        hidden.value = pin;
+        boxes.forEach((b, i) => {
+            const activeOrFilled = i <= pin.length;
+            b.classList.toggle('disabled', !activeOrFilled);
+        });
+    }
+
+    function focusLeftMostEmpty() {
+        const firstEmpty = boxes.findIndex(b => b.value === '');
+        const target = firstEmpty === -1 ? boxes[0] : boxes[firstEmpty];
+        target.focus();
+    }
+
+    const lookupResult = document.getElementById('lookupResult');
+
+    function clearAll() {
+        boxes.forEach(b => {
+            b.value = '';
+            b.style.borderColor = '#952f4d';
+        });
+        if (lookupResult) {
+            lookupResult.innerHTML = '<div><button type="button" class="btn btn-disabled" disabled aria-disabled="true">Register Attendance</button></div>';
+        }
+        syncVisuals();
+        boxes[0].focus();
+    }
+
+    boxes.forEach((box) => {
+        box.addEventListener('focus', () => {
+            const pin = getPin();
+            if (pin.length === 6) {
+                clearAll();
+                return;
+            }
+            const firstEmpty = boxes.findIndex(b => b.value === '');
+            if (firstEmpty !== -1 && boxes[firstEmpty] !== box) {
+                boxes[firstEmpty].focus();
+            }
+        });
+
+        box.addEventListener('input', () => {
+            const digit = box.value.replace(/[^0-9]/g, '').slice(0, 1);
+            box.value = '';
+            if (digit) {
+                const firstEmpty = boxes.findIndex(b => b.value === '');
+                if (firstEmpty !== -1) {
+                    boxes[firstEmpty].value = digit;
+                }
+            }
+            syncVisuals();
+            if (hidden.value.length === 6) {
+                document.activeElement?.blur();
+                window.showLoadingBar?.();
+                if (lookupResult) lookupResult.innerHTML = '<div class="meta" style="margin:12px 0 0;"><span class="inline-spinner" aria-hidden="true"></span>Checking PIN...</div>';
+                form.submit();
+            } else {
+                focusLeftMostEmpty();
+            }
+        });
+
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                for (let i = boxes.length - 1; i >= 0; i--) {
+                    if (boxes[i].value !== '') {
+                        boxes[i].value = '';
+                        break;
+                    }
+                }
+                syncVisuals();
+                focusLeftMostEmpty();
+            }
+        });
+
+        box.addEventListener('paste', (e) => {
+            const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '').slice(0, 6);
+            if (!pasted) return;
+            e.preventDefault();
+            for (let i = 0; i < boxes.length; i++) {
+                boxes[i].value = pasted[i] || '';
+            }
+            syncVisuals();
+            if (hidden.value.length === 6) {
+                document.activeElement?.blur();
+                window.showLoadingBar?.();
+                if (lookupResult) lookupResult.innerHTML = '<div class="meta" style="margin:12px 0 0;"><span class="inline-spinner" aria-hidden="true"></span>Checking PIN...</div>';
+                form.submit();
+            } else {
+                focusLeftMostEmpty();
+            }
+        });
+    });
+
+    syncVisuals();
+    if (getPin().length < 6) {
+        focusLeftMostEmpty();
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.target.closest('input, select, textarea, a, button')) return;
+        if (/^[0-9]$/.test(e.key)) {
+            if (getPin().length === 6) {
+                clearAll();
+            } else {
+                focusLeftMostEmpty();
+            }
+        }
+    });
+    document.querySelectorAll('[data-poc-pin]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const code = btn.dataset.pocPin || '';
+            if (code.length !== 6) return;
+            for (let i = 0; i < boxes.length; i++) {
+                boxes[i].value = code[i];
+            }
+            syncVisuals();
+            window.showLoadingBar?.();
+            if (lookupResult) lookupResult.innerHTML = '<div class="meta" style="margin:12px 0 0;"><span class="inline-spinner" aria-hidden="true"></span>Checking PIN...</div>';
+            form.submit();
+        });
+    });
+})();
+</script>
+}

@@ -1,0 +1,15 @@
+@{
+    var active = ViewData["StaffMenu"]?.ToString() ?? "";
+}
+<aside class="sidebar" aria-label="Staff navigation">
+    <div class="sidebar-title">Staff Menu</div>
+    @if (User.IsInRole(AppRoles.Tutor))
+    {
+        <a class="@(active == "Today" ? "active" : "")" asp-controller="Tutor" asp-action="Today">Today's Sessions</a>
+        <a class="@(active == "History" ? "active" : "")" asp-controller="Tutor" asp-action="History">Historical Sessions</a>
+    }
+    @if (User.IsInRole(AppRoles.ModuleLeader))
+    {
+        <a class="@(active == "Modules" ? "active" : "")" asp-controller="ModuleLeader" asp-action="Modules">Module Summaries</a>
+    }
+</aside>

@@ -1,0 +1,30 @@
+@model CheckInOutcome
+@{
+    ViewData["Title"] = "Attendance Recorded";
+    var firstName = (User.Identity?.Name ?? "Student").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Student";
+}
+
+<div class="sheet sheet-narrow card-center">
+    <h1 style="margin:0; font-size:24px; color:#3d0920;">Hey, @firstName</h1>
+    <div class="card" style="text-align:left; border-color:#16a34a; border-left-color:#16a34a; background:#f0fdf4;" aria-live="polite">
+        <span class="badge">
+            <!-- Icon: check circle -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            Attendance Recorded
+        </span>
+        <div style="margin-top:10px;"><strong>@Model.ClassTitle</strong></div>
+        <div class="meta">
+            @Model.StartUtc?.ToString("dd MMM yyyy") &nbsp;|&nbsp;
+            @Model.StartUtc?.ToString("HH:mm")–@Model.EndUtc?.ToString("HH:mm") &nbsp;|&nbsp;
+            Room: @Model.Room &nbsp;|&nbsp;
+            Recorded at @Model.RecordedAtUtc?.ToString("HH:mm")
+        </div>
+        <div style="font-size:13px; font-weight:600; color:#166534;">
+            Your attendance has been saved as Present.
+        </div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a class="btn" asp-controller="Attendance" asp-action="MySummary">View My Attendance</a>
+        <a class="btn btn-outline" asp-controller="Attendance" asp-action="CheckIn">Check In Again</a>
+    </div>
+</div>

@@ -1,0 +1,39 @@
+@model TutorSessionRegisterDto
+@{
+    Layout = null;
+    var pin = Model.CheckInPin.PadRight(6, '0');
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Classroom PIN — @Model.ClassTitle</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body class="fullscreen-body">
+    <main class="fullscreen-shell">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="color:#ffffff;">
+                <div style="font-size:13px; color:#d39db6; font-weight:700; letter-spacing:0.6px;">ATTENDANCE CHECK-IN</div>
+                <h1 style="margin:0; font-size:20px; font-weight:700; color:#ffffff;">@Model.ClassTitle</h1>
+            </div>
+            <a class="btn btn-outline" asp-controller="Tutor" asp-action="Register" asp-route-id="@Model.SessionId">Exit Full Screen</a>
+        </div>
+
+        <div class="fullscreen-pin">
+            <div style="font-size:16px; font-weight:700; color:#d39db6; text-transform:uppercase; letter-spacing:2px;">Session Check-In Code</div>
+            <div class="fullscreen-pin-digits" role="text" aria-label="Classroom check-in PIN: @pin[0] @pin[1] @pin[2], @pin[3] @pin[4] @pin[5]">
+                <span>@pin[0]</span><span>@pin[1]</span><span>@pin[2]</span><span class="pin-gap">@pin[3]</span><span>@pin[4]</span><span>@pin[5]</span>
+            </div>
+            <div style="font-size:18px; color:#ffffff;">
+                @Model.StartUtc.ToString("ddd dd MMM yyyy") &nbsp;|&nbsp; @Model.StartUtc.ToString("HH:mm") – @Model.EndUtc.ToString("HH:mm") &nbsp;|&nbsp; Room: @Model.Room
+            </div>
+        </div>
+
+        <div style="text-align:center; color:#d39db6; font-size:13px;">
+            Attendance Monitoring System — Enter this 6-digit code on the Check In page
+        </div>
+    </main>
+</body>
+</html>

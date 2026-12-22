@@ -1,0 +1,51 @@
+@model IReadOnlyList<StudentActivityItemDto>
+@{
+    ViewData["Title"] = "Recent Activity";
+    var firstName = ViewBag.FirstName as string ?? "Student";
+}
+
+<div class="sheet">
+    <h1 style="margin:0; font-size:24px; color:#3d0920; border-left:5px solid #952f4d; padding-left:10px;">Hey, @firstName</h1>
+    <div style="font-size:16px; font-weight:700; color:#952f4d; margin-top:-12px;">Recent Activity (Past 2 Weeks — Latest First)</div>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+                <!-- Icon: clock -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                </svg>
+            </div>
+            <p class="empty-title">No recorded attendance</p>
+            <p class="empty-subtitle">No sessions in the past 14 days.</p>
+        </div>
+    }
+    else
+    {
+        var today = DateTime.UtcNow.Date;
+        var groups = Model.GroupBy(x => x.SessionDateUtc.Date).OrderByDescending(g => g.Key);
+        foreach (var group in groups)
+        {
+            var dateLabel = group.Key == today
+                ? $"{group.Key:ddd dd MMM yyyy} (Today)"
+                : (group.Key == today.AddDays(-1)
+                    ? $"{group.Key:ddd dd MMM yyyy} (Yesterday)"
+                    : group.Key.ToString("ddd dd MMM yyyy"));
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <h2 style="margin:4px 0 0; font-size:14px; color:#952f4d; border-bottom:1.5px solid #d39db6; padding-bottom:4px;">@dateLabel</h2>
+                @foreach (var item in group)
+                {
+                    <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <strong>@item.ClassTitle</strong>
+                            <div class="meta" style="margin-bottom:0; font-variant-numeric:tabular-nums;">@item.StartUtc.ToString("HH:mm")–@item.EndUtc.ToString("HH:mm") &nbsp;|&nbsp; @item.Details</div>
+                        </div>
+                        <partial name="_StatusBadge" model="item.Status" />
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\AttendanceMonitoringSystem.Domain\AttendanceMonitoringSystem.Domain.csproj" />
+    <ProjectReference Include="..\AttendanceMonitoringSystem.Business\AttendanceMonitoringSystem.Business.csproj" />
+    <ProjectReference Include="..\AttendanceMonitoringSystem.Adapters.Persistence\AttendanceMonitoringSystem.Adapters.Persistence.csproj" />
+    <ProjectReference Include="..\AttendanceMonitoringSystem.Adapters.Web\AttendanceMonitoringSystem.Adapters.Web.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="AttendanceMonitoringSystem.Adapters.Persistence/AttendanceMonitoringSystem.Adapters.Persistence.csproj" />
+  <Project Path="AttendanceMonitoringSystem.Adapters.Web/AttendanceMonitoringSystem.Adapters.Web.csproj" />
+  <Project Path="AttendanceMonitoringSystem.Application/AttendanceMonitoringSystem.Application.csproj" />
+  <Project Path="AttendanceMonitoringSystem.Business/AttendanceMonitoringSystem.Business.csproj" />
+  <Project Path="AttendanceMonitoringSystem.Domain/AttendanceMonitoringSystem.Domain.csproj" />
+  <Project Path="AttendanceMonitoringSystem.Tests/AttendanceMonitoringSystem.Tests.csproj" />
+</Solution>

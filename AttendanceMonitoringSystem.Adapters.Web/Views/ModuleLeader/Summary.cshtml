@@ -1,0 +1,157 @@
+@model ModuleSummaryDto
+@{
+    ViewData["Title"] = $"{Model.ModuleCode} Summary";
+    ViewData["StaffMenu"] = "Modules";
+    var statusFilter = ViewBag.StatusFilter as string ?? "";
+    var search = ViewBag.Search as string ?? "";
+}
+
+<div class="staff-layout">
+    <partial name="_StaffSidebar" />
+    <div class="staff-col">
+        <nav class="breadcrumb" aria-label="Breadcrumb" style="margin-bottom:0;">
+            <a asp-controller="ModuleLeader" asp-action="Modules">Module Summaries</a> &rsaquo;
+            <span>@Model.ModuleCode @Model.ModuleTitle</span>
+        </nav>
+
+        <div class="flashcard">
+            <h1 style="margin:0; font-size:18px; color:#3d0920; border-left:5px solid #952f4d; padding-left:10px;">@Model.ModuleCode @Model.ModuleTitle</h1>
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-head"><span>Mean Module Attendance</span><span class="stat-val">@Model.MeanAttendancePercentage%</span></div>
+                    <div class="progress-wrap" role="progressbar" aria-valuenow="@((int)Math.Round(Model.MeanAttendancePercentage))" aria-valuemin="0" aria-valuemax="100" aria-label="Mean module attendance @Model.MeanAttendancePercentage percent" style="margin:2px 0;">
+                        <div class="progress-fill theme" style="width:@Model.MeanAttendancePercentage%;"></div>
+                    </div>
+                    <div class="meta" style="margin:0;">Mean across <strong>@Model.EnrolledCount</strong> enrolled students</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-head"><span>Student Standing</span><span style="font-size:12px; color:#952f4d;">@Model.EnrolledCount Total</span></div>
+                    <div class="tile-row">
+                        <div class="status-tile">
+                            <strong>@Model.CompliantCount</strong>
+                            <!-- Icon: check circle -->
+                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> Compliant</span>
+                        </div>
+                        <div class="status-tile warn">
+                            <strong>@Model.NonCompliantCount</strong>
+                            <!-- Icon: warning triangle -->
+                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> Below 75%</span>
+                        </div>
+                        <div class="status-tile alert">
+                            <strong>@Model.EscalatedCount</strong>
+                            <!-- Icon: alert circle -->
+                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Escalated</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ledger-wrap">
+            <div class="ledger-stage">
+                <div class="sheet ledger-sheet" style="max-width:none;">
+                <form method="get" asp-controller="ModuleLeader" asp-action="Summary" asp-route-id="@Model.ModuleOccurrenceId" class="filters">
+                    <label for="fstatus">Filter:</label>
+                    <select id="fstatus" name="statusFilter" class="select" style="width:180px;" onchange="this.form.requestSubmit()">
+                        <option value="" selected="@(string.IsNullOrEmpty(statusFilter))">All Statuses</option>
+                        <option value="compliant" selected="@(statusFilter == "compliant")">Compliant (&gt;= 75%)</option>
+                        <option value="below75" selected="@(statusFilter == "below75")">Below 75%</option>
+                        <option value="escalated" selected="@(statusFilter == "escalated")">Escalated (2+ wks)</option>
+                    </select>
+                    <label for="searchBox" class="sr-only">Search student name</label>
+                    <input id="searchBox" name="search" class="input" style="width:220px;" value="@search" placeholder="Search student name..." />
+                    <button type="submit" class="btn btn-outline">Apply</button>
+                    @if (!string.IsNullOrEmpty(statusFilter) || !string.IsNullOrEmpty(search))
+                    {
+                        <a asp-controller="ModuleLeader" asp-action="Summary" asp-route-id="@Model.ModuleOccurrenceId" class="btn btn-outline">Reset</a>
+                    }
+                </form>
+
+                <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:12px; color:#4a2a3a; margin-top:-6px;" aria-label="Compliance status key">
+                    <strong>Key:</strong>
+                    <span><span class="badge" style="font-size:11px; padding:2px 8px;">Compliant</span> &ge; 75%</span>
+                    <span><span class="badge badge-warn" style="font-size:11px; padding:2px 8px;">Non-Compliant</span> &lt; 75%</span>
+                    <span><span class="badge badge-alert" style="font-size:11px; padding:2px 8px;">Escalated</span> 2+ wks absent</span>
+                </div>
+
+                @if (!Model.Students.Any())
+                {
+                    <div class="empty-state" style="margin:auto 0;">
+                        <div class="empty-icon" aria-hidden="true">
+                            <!-- Icon: magnifying glass -->
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                        </div>
+                        <p class="empty-title">No matching students</p>
+                        <p class="empty-subtitle">Try clearing your status filter or search query.</p>
+                        <a asp-controller="ModuleLeader" asp-action="Summary" asp-route-id="@Model.ModuleOccurrenceId" class="btn btn-outline" style="margin-top:6px;">Reset Filters</a>
+                    </div>
+                }
+                else
+                {
+                <div class="table-wrap">
+                <table data-page-size="10" data-pager-host=".ledger-stage">
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Attended / Scheduled</th>
+                        <th scope="col">Attendance %</th>
+                        <th scope="col">Compliance Status</th>
+                        <th scope="col">Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Students)
+                    {
+                        <tr class="clickable-row">
+                            <td>@s.StudentName</td>
+                            <td>@s.AttendedCount / @s.ScheduledCount</td>
+                            <td>@s.AttendancePercentage%</td>
+                            <td>
+                                @if (s.IsEscalated)
+                                {
+                                    <span class="badge badge-alert">
+                                        <!-- Icon: alert circle -->
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                        Escalated
+                                    </span>
+                                }
+                                else if (s.IsCompliant)
+                                {
+                                    <span class="badge">
+                                        <!-- Icon: check circle -->
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                                        Compliant
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-warn">
+                                        <!-- Icon: warning triangle -->
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                                        Non-Compliant
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <a class="btn btn-outline"
+                                   asp-controller="ModuleLeader"
+                                   asp-action="StudentHistory"
+                                   asp-route-id="@Model.ModuleOccurrenceId"
+                                   asp-route-studentId="@s.StudentId">View History</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                </table>
+                </div>
+                }
+            </div>
+            </div>
+        </div>
+    </div>
+</div>

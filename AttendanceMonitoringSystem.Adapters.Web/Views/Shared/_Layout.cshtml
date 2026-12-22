@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Attendance Monitoring System</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <div id="navProgress" class="nav-progress" aria-hidden="true"></div>
+    <header class="topbar">
+        <a class="skip-link" href="#main-content">Skip to main content</a>
+        <div class="topbar-row">
+            <span class="brand">Attendance Monitoring System</span>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                var roles = User.Claims
+                    .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+                var roleLabel = roles.Count > 1
+                    ? $"[{string.Join(", ", roles)}]"
+                    : $"({roles.FirstOrDefault()})";
+                <div class="user-info">
+                    <span>@User.Identity.Name @roleLabel</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;">
+                        <button type="submit" class="btn btn-outline">Sign Out</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </header>
+
+    @if (User.Identity?.IsAuthenticated == true && User.IsInRole(AppRoles.Student))
+    {
+        var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+        var act = ViewContext.RouteData.Values["action"]?.ToString();
+        <nav class="nav" aria-label="Student navigation">
+            <a class="@(ctrl == "Attendance" && (act == "CheckIn" || act == "LookupPin" || act == "Register") ? "active" : "")"
+               asp-controller="Attendance" asp-action="CheckIn">Check In</a>
+            <a class="@(ctrl == "Attendance" && act == "MySummary" ? "active" : "")"
+               asp-controller="Attendance" asp-action="MySummary">My Attendance</a>
+            <a class="@(ctrl == "Attendance" && act == "History" ? "active" : "")"
+               asp-controller="Attendance" asp-action="History">Recent Activity</a>
+        </nav>
+    }
+
+    <main id="main-content" class="main" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <script>
+        const navProgress = document.getElementById('navProgress');
+        window.showLoadingBar = () => {
+            if (navProgress) navProgress.classList.add('active');
+        };
+
+        document.addEventListener('click', (e) => {
+            const row = e.target.closest('tr.clickable-row, .clickable-card');
+            if (row && !e.target.closest('a, button, input, select, textarea')) {
+                const target = row.querySelector('a.btn, button.btn');
+                if (target) {
+                    target.click();
+                    return;
+                }
+            }
+            const link = e.target.closest('a[href]');
+            if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !link.hasAttribute('download') && link.target !== '_blank') {
+                const href = link.getAttribute('href') || '';
+                if (href && !href.startsWith('#') && !href.startsWith('javascript:')) {
+                    window.showLoadingBar();
+                }
+            }
+        });
+
+        (function () {
+            const saved = sessionStorage.getItem('preserveScroll');
+            if (saved) {
+                sessionStorage.removeItem('preserveScroll');
+                try {
+                    const { path, y } = JSON.parse(saved);
+                    if (path === location.pathname && typeof y === 'number') {
+                        window.scrollTo({ top: y, behavior: 'instant' });
+                    }
+                } catch { }
+            }
+        })();
+
+        document.addEventListener('submit', (e) => {
+            if (e.defaultPrevented) return;
+            sessionStorage.setItem('preserveScroll', JSON.stringify({ path: location.pathname, y: window.scrollY }));
+            window.showLoadingBar();
+            const btn = e.submitter || e.target.querySelector('button[type="submit"], button:not([type])');
+            if (btn) {
+                btn.classList.add('is-loading');
+                btn.setAttribute('aria-busy', 'true');
+            }
+        });
+
+        window.addEventListener('pageshow', () => {
+            if (navProgress) navProgress.classList.remove('active');
+            document.querySelectorAll('.btn.is-loading').forEach((btn) => {
+                btn.classList.remove('is-loading');
+                btn.removeAttribute('aria-busy');
+            });
+        });
+
+        document.querySelectorAll('[data-page-size]').forEach((container) => {
+            const pageSize = parseInt(container.dataset.pageSize || '10', 10);
+            const isTable = container.tagName === 'TABLE';
+            const rows = isTable
+                ? (container.tBodies[0] ? Array.from(container.tBodies[0].rows) : [])
+                : Array.from(container.children);
+            if (rows.length <= pageSize) return;
+
+            const outerHost = container.dataset.pagerHost ? container.closest(container.dataset.pagerHost) : null;
+            const host = outerHost || container.closest('.table-wrap') || container;
+            const flipTarget = outerHost ? (outerHost.querySelector('.ledger-sheet') || outerHost) : container;
+            const extraCls = outerHost ? ' pager-outside' : '';
+
+            const topPager = document.createElement('nav');
+            topPager.className = 'pager pager-top' + extraCls;
+            topPager.setAttribute('aria-label', 'Table pagination (top)');
+            const bottomPager = document.createElement('nav');
+            bottomPager.className = 'pager pager-bottom' + extraCls;
+            bottomPager.setAttribute('aria-label', 'Table pagination (bottom)');
+            host.insertAdjacentElement('beforebegin', topPager);
+            host.insertAdjacentElement('afterend', bottomPager);
+
+            let currentPage = 1;
+            const totalPages = Math.ceil(rows.length / pageSize);
+            let pageFooter = null;
+            if (outerHost && flipTarget) {
+                pageFooter = document.createElement('div');
+                pageFooter.className = 'ledger-footer';
+                pageFooter.setAttribute('aria-live', 'polite');
+                pageFooter.setAttribute('aria-atomic', 'true');
+                flipTarget.appendChild(pageFooter);
+            }
+
+            const renderPagerBar = (pagerEl, start, shownEnd) => {
+                pagerEl.innerHTML = '';
+                const info = document.createElement('span');
+                info.textContent = `Showing ${start + 1}–${shownEnd} of ${rows.length}`;
+                pagerEl.appendChild(info);
+
+                const btns = document.createElement('div');
+                btns.className = 'pager-btns';
+
+                const makeBtn = (label, page, disabled, active, ariaLabel) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'btn btn-outline' + (active ? ' active' : '') + (disabled ? ' btn-disabled' : '');
+                    b.textContent = label;
+                    b.disabled = disabled;
+                    if (ariaLabel) b.setAttribute('aria-label', ariaLabel);
+                    if (active) b.setAttribute('aria-current', 'page');
+                    b.addEventListener('click', () => {
+                        if (page === currentPage) return;
+                        const dir = page > currentPage ? 'next' : 'prev';
+                        currentPage = page;
+                        render(dir);
+                    });
+                    return b;
+                };
+
+                btns.appendChild(makeBtn('Prev', currentPage - 1, currentPage === 1, false, 'Previous page'));
+                for (let p = 1; p <= totalPages; p++) {
+                    btns.appendChild(makeBtn(String(p), p, false, p === currentPage, `Page ${p}`));
+                }
+                btns.appendChild(makeBtn('Next', currentPage + 1, currentPage === totalPages, false, 'Next page'));
+                pagerEl.appendChild(btns);
+            };
+
+            const render = (dir) => {
+                let ghost = null;
+                const stage = flipTarget.parentElement;
+                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (dir && outerHost && stage && !reduceMotion) {
+                    stage.querySelectorAll('.page-ghost').forEach((g) => g.remove());
+                    ghost = flipTarget.cloneNode(true);
+                    ghost.style.height = flipTarget.offsetHeight + 'px';
+                    ghost.setAttribute('aria-hidden', 'true');
+                    ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+                    ghost.classList.remove('page-return-prev');
+                    ghost.classList.add('page-ghost', dir === 'next' ? 'page-turn-next' : 'page-ghost-under');
+                }
+
+                const start = (currentPage - 1) * pageSize;
+                const end = start + pageSize;
+                rows.forEach((r, idx) => { r.hidden = idx < start || idx >= end; });
+
+                if (dir && !reduceMotion) {
+                    if (outerHost && ghost && stage) {
+                        stage.appendChild(ghost);
+                        if (dir === 'prev') {
+                            flipTarget.classList.remove('page-return-prev');
+                            void flipTarget.offsetWidth;
+                            flipTarget.classList.add('page-return-prev');
+                        }
+                        const cleanup = () => {
+                            ghost.remove();
+                            flipTarget.classList.remove('page-return-prev');
+                        };
+                        const animEl = dir === 'next' ? ghost : flipTarget;
+                        animEl.addEventListener('animationend', cleanup, { once: true });
+                        setTimeout(cleanup, 700);
+                    } else {
+                        flipTarget.classList.remove('page-flip-next', 'page-flip-prev');
+                        void flipTarget.offsetWidth;
+                        flipTarget.classList.add(dir === 'next' ? 'page-flip-next' : 'page-flip-prev');
+                    }
+                }
+
+                const shownEnd = Math.min(end, rows.length);
+                if (pageFooter) {
+                    pageFooter.textContent = `Page ${currentPage} of ${totalPages}`;
+                }
+                renderPagerBar(topPager, start, shownEnd);
+                renderPagerBar(bottomPager, start, shownEnd);
+            };
+
+            render(null);
+            if (outerHost) {
+                flipTarget.style.minHeight = flipTarget.offsetHeight + 'px';
+            }
+
+            const onKeyNav = (e) => {
+                if (e.target.closest('input, select, textarea, dialog, .nav, .sidebar')) return;
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    const wrap = e.target.closest('.table-wrap');
+                    if (wrap && wrap.scrollWidth > wrap.clientWidth + 1) return;
+                    const nextP = e.key === 'ArrowRight' ? currentPage + 1 : currentPage - 1;
+                    if (nextP < 1 || nextP > totalPages) return;
+                    e.preventDefault();
+                    const inContainer = !!e.target.closest('[data-page-size]');
+                    currentPage = nextP;
+                    render(e.key === 'ArrowRight' ? 'next' : 'prev');
+                    if (inContainer) {
+                        const firstVisible = rows.find((r) => !r.hidden)?.querySelector('a.btn, button.btn');
+                        firstVisible?.focus();
+                    }
+                    return;
+                }
+
+                const visibleRows = rows.filter((r) => !r.hidden);
+                const currentRow = e.target.closest('tbody tr, .clickable-card');
+                if (!currentRow) {
+                    if (e.key === 'ArrowDown') {
+                        const firstBtn = visibleRows[0]?.querySelector('a.btn, button.btn');
+                        if (firstBtn) {
+                            e.preventDefault();
+                            firstBtn.focus();
+                        }
+                    }
+                    return;
+                }
+                const idx = visibleRows.indexOf(currentRow);
+                if (idx === -1) return;
+                const targetRow = visibleRows[idx + (e.key === 'ArrowDown' ? 1 : -1)];
+                const targetBtn = targetRow?.querySelector('a.btn, button.btn');
+                if (targetBtn) {
+                    e.preventDefault();
+                    targetBtn.focus();
+                }
+            };
+
+            document.addEventListener('keydown', onKeyNav);
+        });
+
+        const bindMenuArrowNav = (selector, prevKey, nextKey) => {
+            const menu = document.querySelector(selector);
+            if (!menu) return;
+            menu.addEventListener('keydown', (e) => {
+                if (e.key !== prevKey && e.key !== nextKey) return;
+                const items = Array.from(menu.querySelectorAll('a[href]'));
+                const idx = items.indexOf(document.activeElement);
+                if (idx === -1 || items.length === 0) return;
+                e.preventDefault();
+                const nextIdx = (idx + (e.key === nextKey ? 1 : -1) + items.length) % items.length;
+                items[nextIdx].focus();
+            });
+        };
+        bindMenuArrowNav('.nav', 'ArrowLeft', 'ArrowRight');
+        bindMenuArrowNav('.sidebar', 'ArrowUp', 'ArrowDown');
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

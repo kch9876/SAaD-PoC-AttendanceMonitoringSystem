@@ -1,0 +1,137 @@
+@model StudentModuleHistoryDto
+@{
+    ViewData["Title"] = $"{Model.StudentName} — {Model.ModuleCode}";
+    ViewData["StaffMenu"] = "Modules";
+}
+
+<div class="staff-layout">
+    <partial name="_StaffSidebar" />
+    <div class="staff-col">
+        <nav class="breadcrumb" aria-label="Breadcrumb" style="margin-bottom:0;">
+            <a asp-controller="ModuleLeader" asp-action="Modules">Module Summaries</a> &rsaquo;
+            <a asp-controller="ModuleLeader" asp-action="Summary" asp-route-id="@Model.ModuleOccurrenceId">@Model.ModuleCode @Model.ModuleTitle</a> &rsaquo;
+            <span>@Model.StudentName</span>
+        </nav>
+
+        <div class="flashcard">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <h1 style="margin:0; font-size:18px; color:#3d0920; border-left:5px solid #952f4d; padding-left:10px;">
+                    @Model.StudentName (@Model.StudentNumber) — @Model.ModuleCode @Model.ModuleTitle
+                </h1>
+                @if (Model.IsEscalated)
+                {
+                    <span class="badge badge-alert">
+                        <!-- Icon: alert circle -->
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        Escalated (2+ wks absent)
+                    </span>
+                }
+                else if (Model.IsCompliant)
+                {
+                    <span class="badge">
+                        <!-- Icon: check circle -->
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                        Compliant (&gt;= 75%)
+                    </span>
+                }
+                else
+                {
+                    <span class="badge badge-warn">
+                        <!-- Icon: warning triangle -->
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                        Non-Compliant (&lt; 75%)
+                    </span>
+                }
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-head"><span>Module Attendance</span><span class="stat-val">@Model.AttendancePercentage%</span></div>
+                    <div class="progress-wrap" role="progressbar" aria-valuenow="@((int)Math.Round(Model.AttendancePercentage))" aria-valuemin="0" aria-valuemax="100" aria-label="Student module attendance @Model.AttendancePercentage percent" style="margin:2px 0;">
+                        <div class="progress-fill @(Model.IsCompliant ? "" : "warn")" style="width:@Model.AttendancePercentage%;"></div>
+                        <div class="progress-threshold" title="75% Compliance Threshold"></div>
+                    </div>
+                    <div class="meta" style="margin:0;"><strong>@Model.AttendedCount / @Model.ScheduledCount</strong> sessions attended &nbsp;|&nbsp; Threshold: 75%</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <span>Session Breakdown</span>
+                        @if (Model.IsEscalated)
+                        {
+                            <span style="font-size:12px; color:#991b1b;">2+ wks missed</span>
+                        }
+                    </div>
+                    <div class="tile-row">
+                        <div class="status-tile">
+                            <strong>@Model.PresentCount</strong>
+                            <!-- Icon: check circle -->
+                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg> Present</span>
+                        </div>
+                        <div class="status-tile warn">
+                            <strong>@Model.AuthorisedCount</strong>
+                            <!-- Icon: warning triangle -->
+                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> Authorised</span>
+                        </div>
+                        <div class="status-tile alert">
+                            <strong>@Model.AbsentCount</strong>
+                            <!-- Icon: cross circle -->
+                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg> Absent</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ledger-wrap">
+            <div class="ledger-stage">
+                <div class="sheet ledger-sheet" style="max-width:none;">
+                    @if (!Model.Sessions.Any())
+                    {
+                        <div class="empty-state" style="margin:auto 0;">
+                            <div class="empty-icon" aria-hidden="true">
+                                <!-- Icon: calendar -->
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                            </div>
+                            <p class="empty-title">No sessions recorded yet</p>
+                            <p class="empty-subtitle">No scheduled sessions have taken place for this module yet.</p>
+                        </div>
+                    }
+                    else
+                    {
+                    <div class="table-wrap">
+                    <table data-page-size="10" data-pager-host=".ledger-stage">
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Time</th>
+                        <th scope="col">Event Type</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Sessions)
+                    {
+                        <tr>
+                            <td>@row.StartUtc.ToString("dd MMM yyyy")</td>
+                            <td>@row.StartUtc.ToString("HH:mm")–@row.EndUtc.ToString("HH:mm")</td>
+                            <td>@row.EventType</td>
+                            <td><partial name="_StatusBadge" model="row.Status" /></td>
+                            <td>@row.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+                    }
+            </div>
+            </div>
+        </div>
+    </div>
+</div>

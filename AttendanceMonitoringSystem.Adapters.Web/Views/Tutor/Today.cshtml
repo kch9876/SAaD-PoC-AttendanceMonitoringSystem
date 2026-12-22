@@ -1,0 +1,68 @@
+@model IReadOnlyList<TutorSessionSummaryDto>
+@{
+    ViewData["Title"] = "Today's Sessions";
+    ViewData["StaffMenu"] = "Today";
+}
+
+<div class="staff-layout">
+    <partial name="_StaffSidebar" />
+    <div class="sheet" style="max-width:none;">
+        <h1 style="margin:0; font-size:18px; color:#3d0920; border-left:5px solid #952f4d; padding-left:10px;">
+            Today's Scheduled Classes (@DateTime.UtcNow.ToString("ddd dd MMM yyyy"))
+        </h1>
+
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true">
+                    <!-- Icon: calendar check -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                        <path d="m9 16 2 2 4-4"/>
+                    </svg>
+                </div>
+                <p class="empty-title">No sessions scheduled for today</p>
+                <p class="empty-subtitle">No classes on today's timetable.</p>
+                <a asp-controller="Tutor" asp-action="History" class="btn btn-outline" style="margin-top:6px;">Session History</a>
+            </div>
+        }
+        else
+        {
+            @foreach (var s in Model)
+            {
+                <div class="@(s.IsLive ? "card" : "card-muted") card-split clickable-card">
+                    <div>
+                        @if (s.IsLive)
+                        {
+                            <span class="badge">
+                                <!-- Icon: check circle -->
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                                Active Now
+                            </span>
+                        }
+                        else if (s.EndUtc < DateTime.UtcNow)
+                        {
+                            <span class="badge badge-neutral">Closed</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-neutral">Upcoming</span>
+                        }
+                        <div style="margin-top:6px;"><strong>@s.ClassTitle</strong></div>
+                        <div class="meta" style="margin-bottom:0;">
+                            @s.StartUtc.ToString("HH:mm")–@s.EndUtc.ToString("HH:mm") &nbsp;|&nbsp; Room: @s.Room
+                            @if (s.IsLive)
+                            {
+                                <text>&nbsp;|&nbsp; @s.RegisteredCount / @s.EnrolledCount Registered</text>
+                            }
+                        </div>
+                    </div>
+                    <a class="btn @(s.IsLive ? "" : "btn-outline")" asp-controller="Tutor" asp-action="Register" asp-route-id="@s.SessionId">View Class</a>
+                </div>
+            }
+        }
+    </div>
+</div>
